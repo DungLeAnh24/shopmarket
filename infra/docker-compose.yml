@@ -1,0 +1,85 @@
+name: shop-infra
+
+services:
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    profiles: ["oracle"]
+    container_name: shop-oracle
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
+      APP_USER: ${APP_DB_USER}
+      APP_USER_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    container_name: shop-mysql
+    ports:
+      - "3307:3306"   # host 3306 đang bị mysqld cục bộ chiếm
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: shop
+      MYSQL_USER: ${APP_DB_USER}
+      MYSQL_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest   # sau khi chạy ổn, ghim (pin) về tag cụ thể
+    container_name: shop-keycloak
+    command: start-dev
+    ports:
+      - "8180:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: shop-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest   # minio/minio đã bị gỡ khỏi Docker Hub/quay.io
+    container_name: shop-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: shop-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # giao diện web
+
+volumes:
+  oracle-data:
+  mysql-data:
+  keycloak-data:
+  redis-data:
+  minio-data:

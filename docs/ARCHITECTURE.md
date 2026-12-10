@@ -1,0 +1,46 @@
+# Kiến trúc – giai đoạn 1 (monolith)
+
+## Tổng quan
+```
+Angular (4200) --/api proxy--> Spring Boot (8080) --> MySQL (3307) | H2 (profile mặc định)
+                                   |-- JWT từ Keycloak (8180)
+                                   |-- Redis (6379)   cache/session (chưa dùng)
+                                   |-- MinIO (9000)   ảnh sản phẩm (chưa dùng)
+                                   '-- Mailpit (1025) email dev (chưa dùng)
+```
+
+## Backend (`backend/`, Spring Boot 4.2, Java 21, Maven, package gốc `com.shop`)
+- **Package theo tính năng** (không theo tầng): `com.shop.<module>` chứa entity, repository, service, controller, DTO.
+  Sau này tách microservice chỉ cần tách theo module.
+  - Đã có: `product` (CRUD mẫu – đọc module này đầu tiên), `common` (exception, handler lỗi RFC 7807), `config` (bảo mật).
+  - Dự kiến: `user`, `shop` (người bán), `cart`, `order`, `payment`, `review`.
+- **DTO là record** (`ProductRequest` có validation, `ProductResponse`); không trả entity ra ngoài.
+- **Flyway quản lý schema**, Hibernate chỉ `validate`. Migration theo từng DB:
+  `db/migration/{h2,mysql,oracle}` (Flyway tự chọn theo driver). Muốn đổi bảng: thêm `V2__...sql` ở **cả ba** thư mục.
+- **Chuyển MySQL → Oracle**: dùng `GenerationType.IDENTITY`, không native SQL riêng DB, tên bảng/cột ngắn chữ thường.
+  Thư mục `oracle/` đã có sẵn bản V1 (chưa kiểm thử). Cần thêm driver `ojdbc` + `application-oracle.yml` khi chuyển.
+- **Profile**
+  - `h2` (mặc định): không cần Docker, security tắt, H2 console `/h2-console`. Dữ liệu mất khi tắt app.
+  - `mysql`: `--spring.profiles.active=mysql`, cần `infra` chạy; bảo mật JWT bật (issuer `http://localhost:8180/realms/shop`).
+- **Bảo mật**: resource server JWT. GET `/api/products/**`, Swagger, `/actuator/health` công khai; còn lại cần token.
+  Role lấy từ `realm_access.roles` của Keycloak -> `ROLE_xxx`. Realm `shop` chưa tạo (làm khi Keycloak chạy).
+- API docs: http://localhost:8080/swagger-ui.html
+
+## Frontend (`frontend/`, Angular 22, standalone, SCSS)
+- Route lazy-load trong `src/app/app.routes.ts`; mỗi tính năng một thư mục (`products/`).
+- `proxy.conf.json` chuyển `/api` sang `localhost:8080` khi `ng serve` (không cần CORS).
+
+## Chạy thử
+```
+# backend (không cần Docker)
+cd backend; .\mvnw.cmd spring-boot:run
+# frontend
+cd frontend; ng serve     # http://localhost:4200
+```
+
+## Việc tiếp theo (sau khi có Docker)
+1. `infra`: `docker compose --profile mysql up -d`
+2. Chạy backend với profile `mysql`
+3. Tạo realm `shop` + client trong Keycloak, thử gọi API có token
+4. MinIO: upload ảnh sản phẩm; Redis: cache danh sách; Mailpit: email đơn hàng
+5. Module `user`, `cart`, `order`...
