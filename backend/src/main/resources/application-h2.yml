@@ -1,0 +1,12 @@
+# Profile mặc định: chạy độc lập, không cần Keycloak/Docker
+spring:
+  datasource:
+    url: jdbc:h2:mem:shop;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+app:
+  security:
+    enabled: false        # mở toàn bộ API để thử nhanh

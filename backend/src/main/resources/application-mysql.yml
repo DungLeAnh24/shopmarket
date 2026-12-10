@@ -1,0 +1,11 @@
+# Cần: docker compose --profile mysql up -d (infra/) + Keycloak
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3307/shop     # host 3307 (3306 bị MySQL cục bộ chiếm)
+    username: shop
+    password: ${APP_DB_PASSWORD:ChangeMe_Shop1}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/shop

@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: shop-backend
+  profiles:
+    default: h2          # mặc định chạy H2 in-memory, không cần Docker. Dùng --spring.profiles.active=mysql khi có hạ tầng
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate  # schema do Flyway quản lý, Hibernate chỉ kiểm tra
+  flyway:
+    # {vendor} = h2 | mysql | oracle  -> mỗi DB có thư mục migration riêng (dễ chuyển MySQL -> Oracle)
+    locations: classpath:db/migration/{vendor}
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mail:
+    host: localhost       # Mailpit SMTP
+    port: 1025
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  health:
+    redis:
+      enabled: false      # tránh health DOWN khi chưa bật Redis
+    mail:
+      enabled: false
+
+app:
+  security:
+    enabled: true
