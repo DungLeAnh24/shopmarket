@@ -1,5 +1,16 @@
 <header class="top">
-  <a routerLink="/">Shop Marketplace</a>
+  <a routerLink="/" class="brand">Shop Marketplace</a>
+  <nav>
+    @if (auth.hasRole('SELLER') || auth.hasRole('ADMIN')) {
+      <a routerLink="/products/new">+ Thêm sản phẩm</a>
+    }
+    @if (auth.loggedIn) {
+      <span>Xin chào, {{ auth.username }}</span>
+      <button (click)="auth.logout()">Đăng xuất</button>
+    } @else {
+      <button (click)="auth.login()">Đăng nhập</button>
+    }
+  </nav>
 </header>
 <main>
   <router-outlet />

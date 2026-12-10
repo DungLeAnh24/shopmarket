@@ -23,12 +23,18 @@ Angular (4200) --/api proxy--> Spring Boot (8080) --> MySQL (3307) | H2 (profile
   - `h2` (mặc định): không cần Docker, security tắt, H2 console `/h2-console`. Dữ liệu mất khi tắt app.
   - `mysql`: `--spring.profiles.active=mysql`, cần `infra` chạy; bảo mật JWT bật (issuer `http://localhost:8180/realms/shop`).
 - **Bảo mật**: resource server JWT. GET `/api/products/**`, Swagger, `/actuator/health` công khai; còn lại cần token.
-  Role lấy từ `realm_access.roles` của Keycloak -> `ROLE_xxx`. Realm `shop` chưa tạo (làm khi Keycloak chạy).
+  Role lấy từ `realm_access.roles` của Keycloak -> `ROLE_xxx`. Ghi sản phẩm (POST/PUT/DELETE) chỉ cho `SELLER`/`ADMIN`.
 - API docs: http://localhost:8080/swagger-ui.html
 
 ## Frontend (`frontend/`, Angular 22, standalone, SCSS)
 - Route lazy-load trong `src/app/app.routes.ts`; mỗi tính năng một thư mục (`products/`).
 - `proxy.conf.json` chuyển `/api` sang `localhost:8080` khi `ng serve` (không cần CORS).
+
+## Đăng nhập (Keycloak)
+- Realm `shop` tạo bằng `infra/keycloak/setup-realm.ps1` (chạy lại an toàn). Client công khai `shop-web` (Authorization Code + PKCE), role `BUYER`/`SELLER`/`ADMIN`.
+- User dev (mật khẩu `Shop@123`): `buyer1` (BUYER), `seller1` (BUYER+SELLER), `admin1` (cả ba). Người tự đăng ký mặc định là BUYER.
+- Frontend: `src/app/auth/` (`AuthService`, interceptor gắn Bearer token, `roleGuard`). Route `/products/new` chỉ SELLER/ADMIN.
+- Keycloak admin console: http://localhost:8180 (tài khoản trong `infra/.env`).
 
 ## Chạy thử
 ```
@@ -40,7 +46,7 @@ cd frontend; ng serve     # http://localhost:4200
 
 ## Việc tiếp theo (sau khi có Docker)
 1. `infra`: `docker compose --profile mysql up -d`
-2. Chạy backend với profile `mysql`
-3. Tạo realm `shop` + client trong Keycloak, thử gọi API có token
+2. Chạy backend với profile `mysql` (`.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mysql"`)
+3. (đã xong) realm `shop` + đăng nhập
 4. MinIO: upload ảnh sản phẩm; Redis: cache danh sách; Mailpit: email đơn hàng
 5. Module `user`, `cart`, `order`...

@@ -10,6 +10,8 @@ export interface Product {
   stock: number;
 }
 
+export type ProductInput = Omit<Product, 'id'>;
+
 /** Gọi REST API backend (/api/products). Dev: proxy.conf.json chuyển tiếp sang :8080. */
 @Injectable({ providedIn: 'root' })
 export class ProductService {
@@ -17,5 +19,9 @@ export class ProductService {
 
   list(): Observable<Product[]> {
     return this.http.get<Product[]>('/api/products');
+  }
+
+  create(p: ProductInput): Observable<Product> {
+    return this.http.post<Product>('/api/products', p);
   }
 }
